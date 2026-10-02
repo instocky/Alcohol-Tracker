@@ -134,6 +134,10 @@ body {
   gap: 4px;
   padding: 8px 14px 12px;
   align-items: center;
+  /* ponytail: width of one cell + gap, set by JS from real offsetWidth.
+   * Used by .shift-prev / .shift-next for slide animation. Fallback covers
+   * the first frame before JS measures. */
+  --cal-shift: 56px;
 }
 
 .calendar .arrow {
@@ -166,9 +170,33 @@ body {
   border-radius: var(--radius-sm);
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.22s cubic-bezier(0.2, 0, 0, 1);
   position: relative;
   color: var(--fg);
+}
+
+/* ponytail: arrow-click slide. Class is added synchronously so cells jump to
+ * ±cal-shift with transition:none; paint() mutates content while shifted; next
+ * RAF removes the class and cells animate to 0 → new row slides in from the
+ * opposite side of the arrow. */
+.calendar.shift-prev .day {
+  transform: translateX(calc(-1 * var(--cal-shift)));
+  transition: none;
+}
+
+.calendar.shift-next .day {
+  transform: translateX(var(--cal-shift));
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar.shift-prev .day,
+  .calendar.shift-next .day {
+    transform: none;
+  }
+  .day {
+    transition: background 0.15s;
+  }
 }
 
 .day:hover {

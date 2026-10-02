@@ -2,6 +2,8 @@ import { addDays, formatLocal, parseLocal, todayLocal, isSameLocal } from '../..
 import type { Event } from '../../types';
 
 const WINDOW_HALF = 2; // 2 дня влево + selected + 2 вправо = 5 ячеек
+const SHIFT_MS = 220;
+const GAP_PX = 4; // matches .calendar { gap: 4px }
 
 export interface CalendarView {
   root: HTMLElement;
@@ -32,6 +34,7 @@ export function renderCalendar(
   onSelect: (date: string) => void,
 ): CalendarView {
   let selected = initialSelected;
+  let animating = false;
   const today = todayLocal();
 
   const root = document.createElement('div');
@@ -83,11 +86,28 @@ export function renderCalendar(
 
   root.append(range, grid);
 
+  function measureShift(): void {
+    const cell = cells[0];
+    if (!cell) return;
+    const w = cell.offsetWidth + GAP_PX;
+    grid.style.setProperty('--cal-shift', `${w}px`);
+  }
+
   function shiftBy(delta: number): void {
+    if (animating) return;
     const next = formatLocal(addDays(parseDateStr(selected), delta));
     selected = next;
     onSelect(next);
+    animating = true;
+    // ponytail: add shift class → cells jump to ±cal-shift with transition:none;
+    // paint() updates content while cells are shifted; next RAF removes class so
+    // cells animate to 0. User sees the new row slide in from the opposite side.
+    grid.classList.add(delta < 0 ? 'shift-prev' : 'shift-next');
     paint();
+    requestAnimationFrame(() => {
+      grid.classList.remove('shift-prev', 'shift-next');
+      window.setTimeout(() => { animating = false; }, SHIFT_MS + 30);
+    });
   }
 
   function hasDataOn(date: string): boolean {
@@ -118,6 +138,8 @@ export function renderCalendar(
   }
 
   paint();
+  // ponytail: cell width needs a real layout pass; measure on next frame
+  requestAnimationFrame(measureShift);
   isSameLocal; // keep import alive for future use
   return {
     root,
