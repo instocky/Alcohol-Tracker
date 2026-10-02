@@ -61,25 +61,22 @@ export function renderCalendar(
   rightArrow.addEventListener('click', () => shiftBy(1));
 
   grid.append(leftArrow);
+  const cells: HTMLButtonElement[] = [];
   for (let i = -WINDOW_HALF; i <= WINDOW_HALF; i++) {
-    const cellDate = addDays(startOfDay(parseDateStr(selected)), i);
-    const iso = formatLocal(cellDate);
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'day';
-    cell.dataset.date = iso;
-    cell.setAttribute('aria-label', cellDate.toLocaleDateString('ru-RU', {
-      weekday: 'long', day: 'numeric', month: 'long',
-    }));
-    cell.innerHTML = `
-      <span class="dow">${cellDate.toLocaleDateString('ru-RU', { weekday: 'short' })}</span>
-      <span class="num">${cellDate.getDate()}</span>
-    `;
+    // ponytail: data-slot is stable; date/num recomputed in paint() from `selected`
+    cell.dataset.slot = String(i);
+    cell.innerHTML = `<span class="dow"></span><span class="num"></span>`;
     cell.addEventListener('click', () => {
+      const iso = cell.dataset.date;
+      if (!iso) return;
       selected = iso;
       onSelect(iso);
       paint();
     });
+    cells.push(cell);
     grid.append(cell);
   }
   grid.append(rightArrow);
@@ -102,21 +99,21 @@ export function renderCalendar(
     const rangeEl = root.querySelector<HTMLElement>('[data-role="cal-range"]');
     if (rangeEl) rangeEl.textContent = buildRangeText(center);
 
-    for (const cell of Array.from(grid.querySelectorAll<HTMLElement>('.day'))) {
-      const d = cell.dataset.date;
-      if (!d) continue;
-      const cellDate = parseDateStr(d);
-      const isSelected = d === selected;
-      const isToday = d === today;
-      const hasData = hasDataOn(d);
-      cell.classList.toggle('is-selected', isSelected);
-      cell.classList.toggle('is-today', isToday);
-      cell.classList.toggle('has-data', hasData);
-      // Соседние дни: week-day в верхнем регистре
+    for (const cell of cells) {
+      const slot = Number(cell.dataset.slot ?? 0);
+      const cellDate = addDays(startOfDay(center), slot);
+      const iso = formatLocal(cellDate);
+      cell.dataset.date = iso;
+      const numEl = cell.querySelector<HTMLElement>('.num');
       const dowEl = cell.querySelector<HTMLElement>('.dow');
-      if (dowEl) {
-        dowEl.textContent = cellDate.toLocaleDateString('ru-RU', { weekday: 'short' });
-      }
+      if (numEl) numEl.textContent = String(cellDate.getDate());
+      if (dowEl) dowEl.textContent = cellDate.toLocaleDateString('ru-RU', { weekday: 'short' });
+      cell.setAttribute('aria-label', cellDate.toLocaleDateString('ru-RU', {
+        weekday: 'long', day: 'numeric', month: 'long',
+      }));
+      cell.classList.toggle('is-selected', iso === selected);
+      cell.classList.toggle('is-today', iso === today);
+      cell.classList.toggle('has-data', hasDataOn(iso));
     }
   }
 
