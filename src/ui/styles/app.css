@@ -112,7 +112,7 @@ body {
 .week-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   color: var(--fg-muted);
   font-size: 12px;
 }
@@ -254,7 +254,8 @@ body {
 .day-title {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 8px;
   margin-bottom: 10px;
   min-height: 24px;
 }
@@ -484,7 +485,8 @@ body {
 .total {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 14px;
   padding: 10px 14px;
   background: var(--surface);
   border: 1px solid var(--line);
