@@ -2,6 +2,7 @@ import type { Event, Preset } from '../../types';
 import { addEvent, removeEvent } from '../../storage/repo';
 import { pushLast } from '../../utils/undo';
 import { showToast } from '../components/toast';
+import { renderPresetIcon } from '../components/presetIcon';
 
 interface GroupedRow {
   type: string;
@@ -75,7 +76,11 @@ export function renderDayList(
     const ic = document.createElement('span');
     ic.className = 'ic';
     ic.setAttribute('aria-hidden', 'true');
-    ic.textContent = preset?.emoji ?? '·';
+    if (preset) {
+      ic.append(renderPresetIcon(preset));
+    } else {
+      ic.textContent = '·';
+    }
 
     const name = document.createElement('div');
     name.className = 'name';

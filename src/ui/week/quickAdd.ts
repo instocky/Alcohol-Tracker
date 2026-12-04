@@ -5,6 +5,7 @@ import { makeDebounced } from '../../utils/debounce';
 import { pushLast } from '../../utils/undo';
 import { renderSegmentToggle } from '../components/segmentToggle';
 import { showToast } from '../components/toast';
+import { renderPresetIcon } from '../components/presetIcon';
 
 export interface QuickAddHandle {
   root: HTMLElement;
@@ -36,10 +37,9 @@ export function renderQuickAdd(
     const left = document.createElement('div');
     left.className = 'qa-name';
 
-    const emoji = document.createElement('span');
-    emoji.className = 'qa-emoji';
-    emoji.setAttribute('aria-hidden', 'true');
-    emoji.textContent = preset.emoji;
+    const icon = document.createElement('span');
+    icon.className = 'qa-emoji';
+    icon.append(renderPresetIcon(preset));
 
     const titleBlock = document.createElement('div');
 
@@ -79,7 +79,7 @@ export function renderQuickAdd(
     updateSub();
 
     titleBlock.append(title, sub);
-    left.append(emoji, titleBlock);
+    left.append(icon, titleBlock);
 
     // right: + button
     const plus = document.createElement('button');

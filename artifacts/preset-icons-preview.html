@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Preset icons preview</title>
+<style>
+:root {
+  --bg:#fafaf7; --surface:#fff; --fg:#1a1a1a; --fg-muted:#6b6b6b; --line:#ececec;
+  --accent:#0f7a52; --accent-bg:#e8f3ed;
+  --radius:10px; --radius-sm:6px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 20px;
+}
+h1 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+p.sub { color: var(--fg-muted); font-size: 13px; margin: 0 0 18px; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  max-width: 380px;
+}
+.qa-emoji {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-bg);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.qa-emoji svg { display: block; }
+.body { font-weight: 500; }
+.label { color: var(--fg-muted); font-size: 12px; margin-left: 6px; }
+</style>
+</head>
+<body>
+  <h1>Preset icons — v1 inline SVG</h1>
+  <p class="sub">Quick-add rows. Водка: стопка с бледно-голубой жидкостью. Вино: бокал с красным. Пиво: кружка с пеной.</p>
+
+  <div class="row">
+    <span class="qa-emoji">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <path d="M8.7 8.5 L15.3 8.5 L14.5 21 L9.5 21 Z" fill="#e8f3fa"/>
+        <path d="M7.5 5 L16.5 5 L14.7 22 L9.3 22 Z" stroke="#6b6b6b" stroke-width="1.3" stroke-linejoin="round" fill="none"/>
+        <path d="M9.2 7.5 L9.5 13" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.8" fill="none"/>
+      </svg>
+    </span>
+    <span class="body">Водка<span class="label">· 40%</span></span>
+  </div>
+
+  <div class="row">
+    <span class="qa-emoji">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <path d="M6.5 4 L17.5 4 Q17.5 14 12 14 Q6.5 14 6.5 4 Z" fill="#7a1f2b" stroke="#6b6b6b" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M12 14 L12 20" stroke="#6b6b6b" stroke-width="1.3" fill="none"/>
+        <path d="M9 20.5 L15 20.5" stroke="#6b6b6b" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      </svg>
+    </span>
+    <span class="body">Вино<span class="label">· 12%</span></span>
+  </div>
+
+  <div class="row">
+    <span class="qa-emoji">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <rect x="5.5" y="6" width="11" height="16" rx="1" fill="#e6a817" stroke="#6b6b6b" stroke-width="1.3"/>
+        <path d="M16.5 9 Q21 9 21 13 Q21 17 16.5 17" stroke="#6b6b6b" stroke-width="1.3" fill="none"/>
+        <path d="M5.5 6 Q7 3.5 9 5 Q11 3 13 5 Q15 3 16.5 6 Z" fill="#ffffff" stroke="#6b6b6b" stroke-width="1.3" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <span class="body">Пиво<span class="label">· 5%</span></span>
+  </div>
+
+  <div class="row">
+    <span class="qa-emoji">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <path d="M5 4 L19 4 L12 14 Z" fill="#e7eaee" stroke="#6b6b6b" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M12 14 L12 20" stroke="#6b6b6b" stroke-width="1.3" fill="none"/>
+        <path d="M9 20.5 L15 20.5" stroke="#6b6b6b" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      </svg>
+    </span>
+    <span class="body">Новый напиток (custom)<span class="label">· 12%</span></span>
+  </div>
+</body>
+</html>

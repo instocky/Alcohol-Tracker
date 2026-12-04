@@ -1,6 +1,7 @@
 import { getEvents } from '../../storage/repo';
 import type { Event, Preset } from '../../types';
 import { todayLocal, parseLocal } from '../../domain/date';
+import { renderPresetIcon } from '../components/presetIcon';
 
 interface Group {
   dateLabel: string;
@@ -69,7 +70,11 @@ export function renderHistory(presets: ReadonlyArray<Preset>): HTMLElement {
         left.className = 'left';
         const ic = document.createElement('span');
         ic.className = 'ic';
-        ic.textContent = preset?.emoji ?? '·';
+        if (preset) {
+          ic.append(renderPresetIcon(preset));
+        } else {
+          ic.textContent = '·';
+        }
         const txt = document.createElement('span');
         txt.textContent = `${preset?.name ?? e.type} ${volumeLabel(preset, e.volume_ml)} × 1 · ${e.abv}%`;
         left.append(ic, txt);

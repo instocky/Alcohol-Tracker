@@ -1,5 +1,6 @@
 import type { Preset } from '../../types';
 import { getPresets, setPresets } from '../../storage/repo';
+import { renderPresetIcon } from '../components/presetIcon';
 
 const BUILTIN_IDS = new Set(['vodka', 'wine', 'beer']);
 
@@ -29,13 +30,13 @@ export function renderPresets(): PresetsSectionHandle {
 
     const left = document.createElement('div');
     left.className = 'left';
-    const emoji = document.createElement('span');
-    emoji.className = 'emoji';
-    emoji.textContent = preset.emoji;
+    const icon = document.createElement('span');
+    icon.className = 'emoji';
+    icon.append(renderPresetIcon(preset));
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = preset.name;
-    left.append(emoji, name);
+    left.append(icon, name);
 
     const chevron = document.createElement('span');
     chevron.className = 'chev';

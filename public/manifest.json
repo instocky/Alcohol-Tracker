@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Alcohol Tracker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-only alcohol tracking: weekly calendar, quick-add, stats, settings.",
   "action": {
     "default_title": "Alcohol Tracker",
