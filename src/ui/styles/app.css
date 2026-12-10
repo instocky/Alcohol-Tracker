@@ -669,6 +669,58 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* месяц: title строго по центру (1fr/auto/1fr), шевроны вплотную к title,
+   сумма — у правого края */
+.month-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.month-head-l {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.month-head-r {
+  display: flex;
+  align-items: center;
+}
+
+.month-head .viz-sum {
+  margin-left: auto;
+}
+
+.month-nav {
+  appearance: none;
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.month-nav:hover:not(:disabled) {
+  background: transparent;
+  color: color-mix(in srgb, var(--fg-muted) 70%, #000);
+}
+
+.month-nav:disabled {
+  color: var(--fg-faint);
+  cursor: default;
+  opacity: 0.5;
+}
+
 /* столбцы: высота = граммы спирта (неделя и год) */
 .plot {
   position: relative;
@@ -727,6 +779,10 @@ body {
 .col.is-today .val {
   color: var(--fg);
   font-weight: 600;
+}
+
+.col.is-clickable {
+  cursor: pointer;
 }
 
 .col:hover .bar {

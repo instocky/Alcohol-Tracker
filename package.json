@@ -1,7 +1,7 @@
 {
   "name": "alcohol-tracker",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Local Chrome extension for tracking alcohol consumption (MV3, vanilla TS, chrome.storage).",
   "scripts": {

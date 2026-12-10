@@ -9,7 +9,7 @@ import {
   type DayPoint,
   type Period,
 } from '../../domain/stats';
-import { parseLocal, todayLocal } from '../../domain/date';
+import { formatLocal, parseLocal, todayLocal } from '../../domain/date';
 import { markTrigger, tooltipElement, wireTooltips } from '../components/tooltip';
 
 const PERIODS: ReadonlyArray<{ key: Period; label: string }> = [
@@ -33,6 +33,12 @@ function pluralRu(n: number, forms: readonly [string, string, string]): string {
   return forms[2];
 }
 const drinksWord = (n: number): string => pluralRu(n, ['дринк', 'дринка', 'дринков']);
+
+/** Дробные дринки периода: «7.7 дринка»; целые — по правилам: «10 дринков». */
+function fmtDrinks(drinks: number): string {
+  if (!Number.isInteger(drinks)) return `${drinks.toFixed(1)} дринка`;
+  return `${drinks} ${drinksWord(drinks)}`;
+}
 const daysWord = (n: number): string => pluralRu(n, ['день', 'дня', 'дней']);
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string): HTMLElementTagNameMap[K] {
@@ -51,6 +57,37 @@ function bold(text: string): HTMLElement {
   const e = document.createElement('b');
   e.textContent = text;
   return e;
+}
+
+// месяц как целое число (год*12+мес) — листание и границы в месяцах без дат
+function monthKeyOf(year: number, monthIdx: number): number {
+  return year * 12 + monthIdx;
+}
+
+function monthKeyOfDate(date: string): number {
+  const d = parseLocal(date);
+  return monthKeyOf(d.getFullYear(), d.getMonth());
+}
+
+function anchorOfMonthKey(key: number): Date {
+  return new Date(Math.floor(key / 12), key % 12, 1);
+}
+
+interface MonthNav {
+  canPrev: boolean;
+  canNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}
+
+function navButton(label: string, glyph: string, disabled: boolean, onClick: () => void): HTMLButtonElement {
+  const b = el('button', 'month-nav');
+  b.type = 'button';
+  b.textContent = glyph;
+  b.setAttribute('aria-label', label);
+  b.disabled = disabled;
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 function fmtDayTitle(date: string): string {
@@ -85,9 +122,16 @@ interface Col {
   dry: boolean;
   future: boolean;
   today: boolean;
+  monthKey?: number; // только у столбцов года: абсолютный ключ месяца
 }
 
-function renderChart(events: ReadonlyArray<Event>, period: 'week' | 'year'): HTMLElement {
+interface ChartNav {
+  minMonthKey: number;
+  maxMonthKey: number;
+  onSelectMonth: (monthKey: number) => void;
+}
+
+function renderChart(events: ReadonlyArray<Event>, period: 'week' | 'year', nav?: ChartNav): HTMLElement {
   const s = aggregate(events, period);
   const today = todayLocal();
   const year = parseLocal(today).getFullYear();
@@ -114,10 +158,11 @@ function renderChart(events: ReadonlyArray<Event>, period: 'week' | 'year'): HTM
       label: MON[m.monthIdx] ?? '',
       value: m.g,
       tipT: `${MON_FULL[m.monthIdx] ?? ''} ${year}`,
-      tipB: `${m.daysWith} ${daysWord(m.daysWith)} с записями · ${m.drinks} ${drinksWord(m.drinks)} · ${m.g.toFixed(1)} г`,
+      tipB: `${m.daysWith} ${daysWord(m.daysWith)} с записями · ${fmtDrinks(m.drinks)} · ${m.g.toFixed(1)} г`,
       dry: m.g === 0,
       future: m.monthIdx > parseLocal(today).getMonth(),
       today: m.monthIdx === parseLocal(today).getMonth(),
+      monthKey: monthKeyOf(year, m.monthIdx),
     }));
   }
 
@@ -133,8 +178,17 @@ function renderChart(events: ReadonlyArray<Event>, period: 'week' | 'year'): HTM
   const plot = el('div', 'plot');
   plot.style.gap = period === 'week' ? '8px' : '6px';
   for (const c of cols) {
-    const b = el('button', 'col' + (c.dry ? ' is-dry' : '') + (c.future ? ' is-future' : '') + (c.today ? ' is-today' : ''));
+    // кликабелен только месяц в границах доступности (как стрелки в «Месяце»):
+    // будущие и месяцы до первой записи — обычный курсор, без перехода
+    const monthKey = c.monthKey;
+    const selectable = nav !== undefined && monthKey !== undefined &&
+      monthKey >= nav.minMonthKey && monthKey <= nav.maxMonthKey;
+    const b = el('button', 'col' + (c.dry ? ' is-dry' : '') + (c.future ? ' is-future' : '') + (c.today ? ' is-today' : '') + (selectable ? ' is-clickable' : ''));
     b.type = 'button';
+    if (selectable && nav && monthKey !== undefined) {
+      b.setAttribute('aria-label', `Открыть месяц: ${c.tipT}`);
+      b.addEventListener('click', () => nav.onSelectMonth(monthKey));
+    }
     const valTxt = c.value > 0 ? (period === 'year' ? String(Math.round(c.value)) : c.value.toFixed(1)) : '0';
     b.append(span('val' + (c.value === 0 ? ' zero' : ''), valTxt));
     const bar = el('i', 'bar');
@@ -175,18 +229,27 @@ function renderChart(events: ReadonlyArray<Event>, period: 'week' | 'year'): HTM
   return viz;
 }
 
-function renderMonth(events: ReadonlyArray<Event>): HTMLElement {
+function renderMonth(events: ReadonlyArray<Event>, anchor: Date, nav: MonthNav): HTMLElement {
   const today = todayLocal();
-  const now = parseLocal(today);
-  const points = dayPoints(events, 'month');
-  const drinks = points.reduce((acc, p) => acc + p.drinks, 0);
+  const anchorStr = formatLocal(anchor);
+  const points = dayPoints(events, 'month', anchorStr);
+  // дринки периода — от суммарных граммов, а не сумма округлённых по дням:
+  // иначе каждый день с g>0 даёт минимум 1 и итог раздувается (107.9г → 10 вместо 7.7)
+  const drinks = aggregate(events, 'month', anchorStr).drinks;
   const viz = el('div', 'viz');
 
-  const head = el('div', 'viz-head');
-  head.append(
-    span('viz-range', `${MON_FULL[now.getMonth()]} ${now.getFullYear()}`),
-    span('viz-sum', `${drinks} ${drinksWord(drinks)}`),
+  // заголовок строго по центру (колонки 1fr/auto/1fr): ‹ в левой ячейке вплотную
+  // к title, › — в правой; сумма уезжает к правому краю
+  const head = el('div', 'month-head');
+  const headL = el('div', 'month-head-l');
+  headL.append(navButton('Предыдущий месяц', '‹', !nav.canPrev, nav.onPrev));
+  const headR = el('div', 'month-head-r');
+  headR.append(
+    navButton('Следующий месяц', '›', !nav.canNext, nav.onNext),
+    span('viz-sum', fmtDrinks(drinks)),
   );
+  const title = span('viz-range', `${MON_FULL[anchor.getMonth()]} ${anchor.getFullYear()}`);
+  head.append(headL, title, headR);
   viz.append(head);
 
   const dow = el('div', 'cal-dow');
@@ -194,7 +257,7 @@ function renderMonth(events: ReadonlyArray<Event>): HTMLElement {
   viz.append(dow);
 
   const grid = el('div', 'cal-grid');
-  const offset = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+  const offset = (new Date(anchor.getFullYear(), anchor.getMonth(), 1).getDay() + 6) % 7;
   for (let i = 0; i < offset; i++) grid.append(el('span', ''));
   for (const p of points) {
     const future = p.date > today;
@@ -224,9 +287,9 @@ function renderMonth(events: ReadonlyArray<Event>): HTMLElement {
   return viz;
 }
 
-function renderStrip(events: ReadonlyArray<Event>, period: Period): HTMLElement {
-  const s = aggregate(events, period);
-  const total = daysTotalFor(period);
+function renderStrip(events: ReadonlyArray<Event>, period: Period, anchor?: string): HTMLElement {
+  const s = aggregate(events, period, anchor);
+  const total = daysTotalFor(period, anchor);
   const dry = Math.max(0, total - s.daysWith);
   const strip = el('div', 'stat-strip');
   strip.setAttribute('role', 'group');
@@ -257,6 +320,9 @@ export function renderStatsScreen(): HTMLElement {
 
   let eventsCache: Event[] = [];
   let period: Period = 'week';
+  const now = parseLocal(todayLocal());
+  const maxMonthKey = monthKeyOf(now.getFullYear(), now.getMonth());
+  let monthKey = maxMonthKey;
 
   const heading = document.createElement('div');
   heading.className = 'screen-heading';
@@ -288,10 +354,37 @@ export function renderStatsScreen(): HTMLElement {
     for (const b of Array.from(periodRow.querySelectorAll<HTMLButtonElement>('button[data-period]'))) {
       b.classList.toggle('is-on', b.dataset.period === period);
     }
-    body.replaceChildren(
-      period === 'month' ? renderMonth(eventsCache) : renderChart(eventsCache, period),
-      renderStrip(eventsCache, period),
-    );
+    // границы листания месяца: вперёд — не позже текущего, назад — не раньше
+    // месяца первой записи (пустые месяцы между доступны, иначе до старых
+    // данных не дойти); без записей доступен только текущий месяц
+    let minMonthKey = maxMonthKey;
+    for (const e of eventsCache) {
+      const k = monthKeyOfDate(e.date);
+      if (k < minMonthKey) minMonthKey = k;
+    }
+    monthKey = Math.min(maxMonthKey, Math.max(minMonthKey, monthKey));
+    const monthAnchor = anchorOfMonthKey(monthKey);
+
+    let main: HTMLElement;
+    let stripAnchor: string | undefined;
+    if (period === 'month') {
+      stripAnchor = formatLocal(monthAnchor);
+      main = renderMonth(eventsCache, monthAnchor, {
+        canPrev: monthKey > minMonthKey,
+        canNext: monthKey < maxMonthKey,
+        onPrev: () => { monthKey -= 1; paint(); },
+        onNext: () => { monthKey += 1; paint(); },
+      });
+    } else if (period === 'year') {
+      main = renderChart(eventsCache, period, {
+        minMonthKey,
+        maxMonthKey,
+        onSelectMonth: (key) => { monthKey = key; period = 'month'; paint(); },
+      });
+    } else {
+      main = renderChart(eventsCache, period);
+    }
+    body.replaceChildren(main, renderStrip(eventsCache, period, stripAnchor));
     body.scrollTop = 0;
     wireTooltips(body);
   }
